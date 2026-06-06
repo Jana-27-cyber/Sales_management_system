@@ -440,3 +440,158 @@ else:
         )
         ax3.set_title("Sales Status")
         st.pyplot(fig3)
+
+        
+# SQL QUERY ANALYZER
+
+st.markdown("## SQL Query Analyzer")
+
+question = st.selectbox(
+    "Select a Question",
+    [
+        "1. Retrieve all records from customer_sales",
+        "2. Retrieve all records from branches",
+        "3. Retrieve all records from payment_splits",
+        "4. Display all sales with status Open",
+        "5. Total gross sales",
+        "6. Total received amount",
+        "7. Total pending amount",
+        "8. Average gross sales",
+        "9. Sales details with branch name",
+        "10. Sales details with total payment received",
+        "11. Branch-wise total gross sales",
+        "12. Sales along with payment method used",
+        "13. Sales where pending amount > 5000",
+        "14. Top 3 highest gross sales",
+        "15. Payment method-wise total collection"
+    ]
+)
+
+if st.button("Show Answer", key="sql_answer_btn"):
+
+    conn = get_connection()
+
+    if question == "1. Retrieve all records from customer_sales":
+        query = "SELECT * FROM customer_sales"
+
+    elif question == "2. Retrieve all records from branches":
+        query = "SELECT * FROM branches"
+
+    elif question == "3. Retrieve all records from payment_splits":
+        query = "SELECT * FROM payment_splits"
+
+    elif question == "4. Display all sales with status Open":
+        query = """
+        SELECT *
+        FROM customer_sales
+        WHERE status = 'Open'
+        """
+
+    elif question == "5. Total gross sales":
+        query = """
+        SELECT SUM(gross_sales) AS total_gross_sales
+        FROM customer_sales
+        """
+
+    elif question == "6. Total received amount":
+        query = """
+        SELECT SUM(received_amount) AS total_received_amount
+        FROM customer_sales
+        """
+
+    elif question == "7. Total pending amount":
+        query = """
+        SELECT SUM(pending_amount) AS total_pending_amount
+        FROM customer_sales
+        """
+
+    elif question == "8. Average gross sales":
+        query = """
+        SELECT AVG(gross_sales) AS average_gross_sales
+        FROM customer_sales
+        """
+
+    elif question == "9. Sales details with branch name":
+        query = """
+        SELECT
+            cs.sale_id,
+            cs.name,
+            cs.product_name,
+            cs.gross_sales,
+            b.branch_name
+        FROM customer_sales cs
+        JOIN branches b
+        ON cs.branch_id = b.branch_id
+        """
+
+    elif question == "10. Sales details with total payment received":
+        query = """
+        SELECT
+            cs.sale_id,
+            cs.name,
+            cs.gross_sales,
+            SUM(ps.amount_paid) AS total_payment_received
+        FROM customer_sales cs
+        JOIN payment_splits ps
+        ON cs.sale_id = ps.sale_id
+        GROUP BY
+            cs.sale_id,
+            cs.name,
+            cs.gross_sales
+        """
+
+    elif question == "11. Branch-wise total gross sales":
+        query = """
+        SELECT
+            b.branch_name,
+            SUM(cs.gross_sales) AS total_sales
+        FROM customer_sales cs
+        JOIN branches b
+        ON cs.branch_id = b.branch_id
+        GROUP BY b.branch_name
+        """
+
+    elif question == "12. Sales along with payment method used":
+        query = """
+        SELECT
+            cs.sale_id,
+            cs.name,
+            cs.product_name,
+            ps.payment_method
+        FROM customer_sales cs
+        JOIN payment_splits ps
+        ON cs.sale_id = ps.sale_id
+        """
+
+    elif question == "13. Sales where pending amount > 5000":
+        query = """
+        SELECT *
+        FROM customer_sales
+        WHERE pending_amount > 5000
+        """
+
+    elif question == "14. Top 3 highest gross sales":
+        query = """
+        SELECT *
+        FROM customer_sales
+        ORDER BY gross_sales DESC
+        LIMIT 3
+        """
+
+    elif question == "15. Payment method-wise total collection":
+        query = """
+        SELECT
+            payment_method,
+            SUM(amount_paid) AS total_collection
+        FROM payment_splits
+        GROUP BY payment_method
+        """
+
+    data = pd.read_sql(query, conn)
+
+    st.dataframe(data)
+
+    conn.close()
+        
+        
+        
